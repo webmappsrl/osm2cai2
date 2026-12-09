@@ -5,7 +5,13 @@
 
 ## Modifiche ai requisiti
 
-Nessuna.
+### 2026-12-09 — Il riallineamento della 16041 si fa dopo il deploy
+- **Requisito:** [R5](overview.md#r5)
+- **Effetto:** non fatto
+- **Decide:** dev, con l'approvazione del piano (Task 3, a mano dopo il deploy)
+- **Perché:** il riallineamento della 16041 va fatto in produzione, con la correzione già attiva:
+  prima del deploy la sync delle 07:00 scriverebbe sulla tappa 30158 fra il revert e la nuova
+  validazione. L'esito va annotato qui con una voce «fatto».
 
 ## Divergenze dal piano, task per task
 
@@ -53,7 +59,7 @@ negativi), `HikingRouteSignageExporterTest` (descrizione presa dalle proprietà 
   dello status dal revert della 16041, le ha riscritto geometria e `osmfeatures_data` con quelli
   della relazione OSM intera. La Resource `SiHikingRoute` eredita `prepareModelForDetailView()` dalla
   Resource `HikingRoute` (`app/Nova/HikingRoute.php:896-914`, `:1040`).
-- Il dev ha deciso di lasciarla così: è il comportamento di prima, e R2 riguarda solo la sync.
+- Il dev ha deciso di lasciarla così: è il comportamento di prima, e [R2](overview.md#r2) riguarda solo la sync.
 - **Scartato:** saltare `updateOsmfeaturesData()` e `checkAndUpdateFromOsmfeatures()` per le righe con
   `parent_hiking_route_id`.
 

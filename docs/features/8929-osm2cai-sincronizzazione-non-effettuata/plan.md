@@ -1,4 +1,5 @@
 > Ticket: oc:8929
+> Stato: seguito, con 1 divergenza annotata in notes.md
 
 # Sync osmfeatures sulla route e non sulla tappa SI — Implementation Plan
 
