@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Jobs\ComputeTdhJob;
 use App\Jobs\SyncClubHikingRouteRelationJob;
+use App\Models\HikingRoute;
 use App\Models\Layer;
 use Illuminate\Support\Facades\Log;
 use Wm\WmPackage\Jobs\Pbf\GenerateLayerPBFJob;
@@ -129,7 +130,7 @@ class HikingRouteObserver extends EcTrackObserver
      * Quando un HikingRoute parent cambia osm2cai_status (e/o validatore/data validazione),
      * propaga i valori a tutte le SiHikingRoute (route figlie) che lo hanno come parent.
      */
-    private function syncOsm2caiStatusToChildSiHikingRoutes($hikingRoute): void
+    public function syncOsm2caiStatusToChildSiHikingRoutes(HikingRoute $hikingRoute): void
     {
         $newStatus = $hikingRoute->osm2cai_status;
         $newValidatorId = $hikingRoute->validator_id;

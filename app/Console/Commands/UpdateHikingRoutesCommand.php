@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\SyncClubHikingRouteRelationJob;
 use App\Models\HikingRoute;
+use App\Observers\HikingRouteObserver;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -146,6 +147,11 @@ class UpdateHikingRoutesCommand extends Command
 
             $hikingRoute->updateQuietly($updateData);
             $hikingRoute->refresh();
+
+            // updateQuietly() non passa dall'observer: lo status arriva alle tappe SI solo da qui
+            if (isset($updateData['osm2cai_status'])) {
+                app(HikingRouteObserver::class)->syncOsm2caiStatusToChildSiHikingRoutes($hikingRoute);
+            }
 
             $dispatchedJobs = $hikingRoute->dispatchMissingTerritorialRelationsJobs();
             if ($dispatchedJobs > 0) {
