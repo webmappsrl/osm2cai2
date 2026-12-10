@@ -612,7 +612,8 @@ class HikingRoute extends EcTrack
             $sectorFeatures = GeometryService::getIntersectingSectorsFeaturesByBbox($this->id);
         }
 
-        if ($uncheckedGeometryFeature) {
+        // Senza rilievo niente linea rossa: getFeatureMap(null) disegnerebbe la geometria del percorso (oc:9028)
+        if ($uncheckedGeometryFeature && $this->geometry_raw_data) {
             $uncheckedGeometryFeature = $this->getFeatureMap($this->geometry_raw_data);
             $properties = [
                 'strokeColor' => 'red',
