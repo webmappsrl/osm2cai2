@@ -25,4 +25,4 @@ Nessuna.
 
 - `Poles::getFeatureCollectionMap()` (`app/Models/Poles.php`) chiama `getFeatureMap($route->geometry_raw_data)` sul palo: per un percorso senza rilievo disegna la geometria del palo con il tooltip del percorso.
 - 757 percorsi (dump del 12/05/2026) hanno `geometry_raw_data` uguale a `geometry`: origine non verificata (import da osm2cai v1 o file caricato uguale alla traccia OSM).
-- Due SDA 4 di app_id 1 non hanno rilievo (dump del 12/05/2026), entrambi validati in osm2cai v1: id 12146 (R2120055, ref 608B, 2022-12-04) e id 21482 (R12727336, ref 942, 2023-05-13). Le validazioni attuali richiedono il rilievo: va caricato da chi gestisce quei percorsi.
+- Due SDA 4 di app_id 1 non hanno rilievo (dump del 12/05/2026), entrambi validati in osm2cai v1: id 12146 (relazione OSM 2120055, ref 608B, 2022-12-04) e id 21482 (relazione OSM 12727336, ref 942, 2023-05-13). Le validazioni attuali richiedono il rilievo: va caricato da chi gestisce quei percorsi.

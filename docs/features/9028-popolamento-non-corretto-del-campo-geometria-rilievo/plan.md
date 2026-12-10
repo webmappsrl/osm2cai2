@@ -1,4 +1,5 @@
 > Ticket: oc:9028
+> Stato: seguito senza divergenze
 
 # Piano — linea del rilievo solo se il rilievo esiste
 

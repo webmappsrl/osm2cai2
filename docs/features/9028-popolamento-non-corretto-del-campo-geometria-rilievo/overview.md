@@ -1,5 +1,5 @@
 > Ticket: oc:9028
-> Stato: approvata il 2026-12-10
+> Stato: chiusa il 2026-12-10 · approvata il 2026-12-10
 
 # [OSM2CAI] popolamento non corretto del campo geometria rilievo
 
@@ -14,7 +14,9 @@ Il cliente ha segnalato che la sync popola il rilievo con la geometria del perco
 
 ## Requisiti
 - <a id="r1"></a>**R1** — La mappa di un percorso senza rilievo non contiene la feature rossa del rilievo.
+  - Verifica: [HikingRouteFeatureCollectionMapTest.php](../../../tests/Feature/HikingRouteFeatureCollectionMapTest.php) › `test_route_without_survey_has_no_survey_line`
 - <a id="r2"></a>**R2** — La mappa di un percorso con rilievo contiene la feature rossa con la geometria del rilievo, come oggi.
+  - Verifica: [HikingRouteFeatureCollectionMapTest.php](../../../tests/Feature/HikingRouteFeatureCollectionMapTest.php) › `test_route_with_survey_shows_the_survey_geometry`
 
 ## Rischi
 - `SiHikingRoute::getFeatureCollectionMap()` chiama il parent con `false`: non è toccata.
@@ -26,5 +28,6 @@ Il cliente ha segnalato che la sync popola il rilievo con la geometria del perco
 - I 757 rilievi già presenti uguali alla geometria del percorso.
 
 ## Moduli toccati
-- `app/Models/HikingRoute.php` (osm2cai2)
-- `tests/Feature/HikingRouteFeatureCollectionMapTest.php` (osm2cai2, nuovo)
+- `app/Models/HikingRoute.php`
+- `tests/Feature/HikingRouteFeatureCollectionMapTest.php`
+- `docs/features/9028-popolamento-non-corretto-del-campo-geometria-rilievo/`
