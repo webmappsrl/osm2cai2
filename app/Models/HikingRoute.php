@@ -6,6 +6,7 @@ use App\Jobs\CalculateIntersectionsJob;
 use App\Jobs\CheckNearbyEcPoisJob;
 use App\Jobs\CheckNearbyHutsJob;
 use App\Jobs\CheckNearbyNaturalSpringsJob;
+use App\Models\Builders\HikingRouteBuilder;
 use App\Models\Sector;
 use App\Observers\HikingRouteObserver;
 use App\Services\GeometryService;
@@ -133,6 +134,17 @@ class HikingRoute extends EcTrack
     public function shouldBeSearchable()
     {
         return ! is_null($this->geometry) && ($this->osm2cai_status === null || $this->osm2cai_status != 0);
+    }
+
+    /**
+     * Usa il builder che, nelle ricerche per osmfeatures_id, preferisce la
+     * route senza padre alle tappe SI con lo stesso id (oc:8929).
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     */
+    public function newEloquentBuilder($query): HikingRouteBuilder
+    {
+        return new HikingRouteBuilder($query);
     }
 
     /**
@@ -358,6 +370,11 @@ class HikingRoute extends EcTrack
 
             $model->updateQuietly($updateData);
             $model->refresh(); // Assicura che la geometry sia aggiornata prima di verificare le relazioni
+
+            // updateQuietly() non passa dall'observer: lo status arriva alle tappe SI solo da qui
+            if ($statusChanged) {
+                app(HikingRouteObserver::class)->syncOsm2caiStatusToChildSiHikingRoutes($model);
+            }
 
             // Traccia le hiking routes modificate per la generazione PBF post-sincronizzazione
             if ($statusChanged || $geometryChanged) {
@@ -595,7 +612,8 @@ class HikingRoute extends EcTrack
             $sectorFeatures = GeometryService::getIntersectingSectorsFeaturesByBbox($this->id);
         }
 
-        if ($uncheckedGeometryFeature) {
+        // Senza rilievo niente linea rossa: getFeatureMap(null) disegnerebbe la geometria del percorso (oc:9028)
+        if ($uncheckedGeometryFeature && $this->geometry_raw_data) {
             $uncheckedGeometryFeature = $this->getFeatureMap($this->geometry_raw_data);
             $properties = [
                 'strokeColor' => 'red',

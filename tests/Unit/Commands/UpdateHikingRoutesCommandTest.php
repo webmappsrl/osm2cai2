@@ -207,4 +207,40 @@ class UpdateHikingRoutesCommandTest extends TestCase
         $hikingRoute->refresh();
         $this->assertEquals('CAI004_CHANGED', $hikingRoute->osmfeatures_data['properties']['source_ref']);
     }
+
+    /** @test */
+    public function test_updates_route_without_parent_and_propagates_status_to_child()
+    {
+        $osmfeaturesId = 'R8929001';
+        $parent = $this->createHikingRoute($osmfeaturesId, 'CAI900', 8929001);
+        $child = HikingRoute::factory()->createQuietly([
+            'osmfeatures_id' => $osmfeaturesId,
+            'app_id' => 2,
+            'parent_hiking_route_id' => $parent->id,
+            'osm2cai_status' => 2,
+            'osmfeatures_data' => $parent->osmfeatures_data,
+            'osmfeatures_updated_at' => Carbon::now()->subDay(),
+            'geometry' => DB::raw("ST_GeomFromText('MULTILINESTRINGZ((3 3 0, 4 4 0))', 4326)"),
+            'geometry_raw_data' => DB::raw("ST_GeomFromText('MULTILINESTRINGZ((3 3 0, 4 4 0))', 4326)"),
+        ]);
+        DB::table('hiking_routes')->where('id', $parent->id)->update(['name' => 'touched']);
+        $first = DB::selectOne('select id from hiking_routes where osmfeatures_id = ? limit 1', [$osmfeaturesId])->id;
+        $this->assertSame($child->id, $first, 'precondizione: la tappa e\' la prima riga fisica');
+
+        $detailResponse = $this->createDetailResponse('CAI900', 8929001);
+        $detailResponse['properties']['osm2cai_status'] = 3;
+        $this->mockHttpResponses($osmfeaturesId, $this->createListResponse($osmfeaturesId), $detailResponse);
+
+        $this->artisan('osm2cai:update-hiking-routes')->assertSuccessful();
+
+        $newGeometryEquals = fn (int $id, string $wkt) => (bool) DB::selectOne(
+            'select ST_Equals(ST_Force2D(geometry::geometry), ST_GeomFromText(?, 4326)) as eq from hiking_routes where id = ?',
+            [$wkt, $id]
+        )->eq;
+
+        $this->assertTrue($newGeometryEquals($parent->id, 'MULTILINESTRING((12.5251604 42.2366663, 12.5251554 42.2366913))'));
+        $this->assertSame(3, HikingRoute::find($parent->id)->osm2cai_status);
+        $this->assertTrue($newGeometryEquals($child->id, 'MULTILINESTRING((3 3, 4 4))'));
+        $this->assertSame(3, HikingRoute::find($child->id)->osm2cai_status);
+    }
 }
