@@ -3,6 +3,23 @@
 
 ## Modifiche ai requisiti
 
+- [R3](overview.md#r3), sui soli percorsi girati (deciso dal dev il 2026-12-10, dopo la review):
+  subito dopo il giro il command riscrive i campi DEM di primo livello dal nuovo `dem_data` e
+  svuota `manual_data`. Motivo: la sync da osmfeatures salta i percorsi SDA 4
+  (`wm-osmfeatures/src/Jobs/OsmfeaturesSyncJob.php:47-50`), quindi dopo il giro i campi di
+  primo livello restano invertiti, `updateManualData` li ricopia in `manual_data` e
+  [R6](overview.md#r6) non sarebbe soddisfatto: l'API v2 legge i campi di primo livello
+  (`getPublicProperties()`), il WMFE dà la precedenza a `manual_data`. Svuotare i campi prima del
+  giro non basta: nessun passo della catena li riscrive e l'API v2 li mostrerebbe vuoti. Per
+  farlo in un lancio solo, il salvataggio dei percorsi girati avviene con la coda sincrona
+  (`queue.default` = `sync`, rimessa com'era subito dopo): la catena di wm-package finisce prima
+  della riscrittura. Se `dem_data` non risulta ricalcolato i campi non si toccano e il percorso
+  viene segnalato; un errore della catena dopo il DEM viene segnalato e il command prosegue.
+  Test: `test_flip_rewrites_top_level_dem_fields_*`, `test_flip_without_recomputed_dem_data_*`,
+  `test_chain_error_is_reported_*`. Verifica in locale il 2026-12-10 sulla 6023 portata nello
+  stato di produzione, con il DEM corretto in locale: un lancio, API v2 e GeoJSON WMFE nel verso
+  Rivetti → Valvogna, `manual_data` vuoto.
+
 ## Divergenze dal piano
 
 - Task 2: il ricalcolo di [R7](overview.md#r7) accoda `UpdateEcTrackDemJob` seguito da
@@ -10,8 +27,15 @@
   secondo job il WMFE restava con i valori vecchi (trovato dalla review finale).
 - Task 3: i test del command cancellano alla fine i file di backup che creano in
   `storage/app/oc-8931/`; i primi giri di prova li avevano lasciati.
-- «Moduli toccati» dell'overview non nomina `app/Services/`, dove il piano mette
-  `HikingRouteDirectionService` e `HikingRouteDirectionBackup`.
+- Task 1 e 3 (deciso dal dev il 2026-12-10): `HikingRouteDirectionService` e
+  `HikingRouteDirectionBackup` non esistono più come classi in `app/Services/`; la loro logica è
+  in metodi privati di `FixHikingRouteDirectionCommand`, che è una tantum e si rimuove dopo
+  l'esecuzione in produzione, come gli altri command di bonifica del repo. I test della decisione
+  sul verso sono diventati test del command (`test_line_running_from_first_to_last_member_*`,
+  `test_ends_within_tolerance_*`, `test_*_not_decidable`, `test_multi_part_saved_*`,
+  `test_line_in_the_right_direction_*`); il caso con la geometria salvata come `LineString` non
+  c'è più, perché la colonna è `MultiLineStringZ`. Così «Moduli toccati» dell'overview torna
+  esatto: il codice nuovo sta solo nel command.
 
 ## Bug trovati
 

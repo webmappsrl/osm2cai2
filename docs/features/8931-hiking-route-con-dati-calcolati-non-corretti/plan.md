@@ -241,5 +241,8 @@ git commit -m "fix(oc:8931): back up and restore values changed by the direction
 3. In osmfeatures: `php artisan osmfeatures:dem-enrichment HikingRoute`, poi il sync in osm2cai.
 4. `php artisan osm2cai:fix-hiking-route-direction --dry-run`, controllo dell'elenco.
 5. Prova su un id (`--id=6023`), poi l'esecuzione completa; `--recompute-dem` con `--limit` per una prima prova.
+   ⚠️ Dal 2026-12-10 il giro riscrive anche i campi DEM di primo livello e svuota `manual_data`
+   nello stesso lancio (vedi `notes.md`); controllare nell'output «Campi DEM riallineati» e le
+   eventuali righe «dem_data non ricalcolato».
 6. Verifica di [R6](overview.md#r6), a job finiti: l'API v2 e il GeoJSON WMFE del 6023 danno salita ≈ 458,
    discesa ≈ 1271, `ele_from` ≈ 2192, `ele_to` ≈ 1379. L'esito va in `notes.md`.
