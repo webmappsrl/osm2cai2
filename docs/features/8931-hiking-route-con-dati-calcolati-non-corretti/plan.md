@@ -1,5 +1,5 @@
 > Ticket: oc:8931
-> Stato: approvato il 2026-12-09
+> Stato: seguito, con 3 divergenze annotate in notes.md · approvato il 2026-12-09
 
 # Verso delle geometrie dei sentieri e ricalcolo DEM — piano
 

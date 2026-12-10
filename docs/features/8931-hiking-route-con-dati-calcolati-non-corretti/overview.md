@@ -1,12 +1,12 @@
 > Ticket: oc:8931
-> Stato: approvata il 2026-12-09
+> Stato: chiusa il 2026-12-10 · approvata il 2026-12-09
 
 # [OSM2CAI] hiking route con dati calcolati non corretti
 
 ## Cosa cambia
 
 Un command riporta nel verso giusto le geometrie dei percorsi salvate al contrario rispetto
-all'ordine dei membri della relazione OSM, e ne ricalcola i dati DEM. `manual_data` non viene toccato dal command. Dopo il command, e dopo la correzione del DEM nel repo `dem` (stesso ticket),
+all'ordine dei membri della relazione OSM, e ne ricalcola i dati DEM. Sui soli percorsi girati riscrive i campi DEM di primo livello dal nuovo `dem_data` e svuota `manual_data`. Dopo il command, e dopo la correzione del DEM nel repo `dem` (stesso ticket),
 salita, discesa e quote dei percorsi coinvolti vanno nel verso `from` → `to`.
 
 ## Perché
@@ -50,14 +50,34 @@ km. Resta fuori da questo lavoro.
 ## Requisiti
 
 - <a id="r1"></a>**R1** — Il command lavora solo sui sentieri (`app_id = HikingRoute::OSM2CAI_APP_ID`), mai sulle tappe del Sentiero Italia. Individua i percorsi la cui geometria salvata va al contrario rispetto all'ordine dei membri della relazione (preso dalla geometria di osmfeatures salvata in `osmfeatures_data`), ne gira la geometria e ne ricalcola i dati DEM.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_reversed_geometry_is_flipped_and_data_chain_is_started`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_si_stages_are_never_touched`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_line_running_from_first_to_last_member_is_not_flipped`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_ends_within_tolerance_are_recognised`
 - <a id="r2"></a>**R2** — Il command tratta anche i percorsi validati (SDA 4): il tracciato resta lo stesso (cambia l'ordine dei punti; la catena di wm-package ne ricalcola le quote), e `osm2cai_status`, `validator_id` e `validation_date` non cambiano.
-- <a id="r3"></a>**R3** — Il command non modifica `manual_data`. Sui percorsi di cui gira la geometria, `manual_data` viene ricostruito dalla catena di wm-package (`updateManualData`) a partire dai campi di primo livello, già aggiornati dal sync.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_reversed_geometry_is_flipped_and_data_chain_is_started`
+  - Verifica: a mano — dev, 2026-12-10: 6023 locale in stato SDA 4, dopo il command `osm2cai_status` e `validation_date` invariati
+- <a id="r3"></a>**R3** — Il command non modifica `manual_data` dei percorsi di cui non gira la geometria. Sui percorsi di cui gira la geometria, a catena di wm-package finita, riscrive i campi DEM di primo livello con i valori del nuovo `dem_data` e svuota `manual_data`, nello stesso lancio; se `dem_data` non risulta ricalcolato non tocca quei campi e segnala il percorso.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_flip_rewrites_top_level_dem_fields_from_new_dem_data_and_clears_manual_data`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_flip_without_recomputed_dem_data_leaves_fields_and_reports_it`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_chain_error_is_reported_and_fields_are_still_rewritten`
 - <a id="r4"></a>**R4** — Con `--dry-run` il command non scrive nulla ed elenca i percorsi che modificherebbe, con id, SDA e cosa cambierebbe (geometria girata, `dem_data` ricalcolato). L'esecuzione senza `--dry-run` è idempotente: rieseguito, non trova più nulla da fare.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_dry_run_writes_nothing_and_lists_the_route`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_second_run_finds_nothing_to_do`
 - <a id="r5"></a>**R5** — Un percorso la cui geometria non permette di stabilire il verso (geometria di osmfeatures assente o di una parte sola, oppure capi non riconoscibili) non viene modificato e viene segnalato nell'output.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_undecidable_route_is_reported_and_not_modified`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_missing_osmfeatures_geometry_is_not_decidable`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_single_part_osmfeatures_geometry_is_not_decidable`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_saved_ends_far_from_reference_are_not_decidable`
 - <a id="r6"></a>**R6** — Dopo il deploy del DEM, il ricalcolo in osmfeatures, il sync e l'esecuzione del command, la HikingRoute 6023 restituisce nell'API v2 e nel GeoJSON WMFE salita, discesa e quote nel verso Rifugio Rivetti → Valvogna.
-
+  - Verifica: a mano — dev, 2026-12-10: 6023 locale portata nello stato di produzione, DEM corretto in locale; dopo un lancio API v2 e GeoJSON WMFE nel verso Rivetti → Valvogna. In produzione va ripetuta dopo l'esecuzione (piano, «Esecuzione in produzione», passo 6)
 - <a id="r7"></a>**R7** — Con un'opzione dedicata il command ricalcola solo `dem_data` dei sentieri che lo hanno già e la cui geometria salvata è composta da più parti disegnate in versi non coerenti, senza modificarne la geometria. Ai percorsi senza `dem_data` non lo aggiunge. I ricalcoli partono a lotti, e si possono limitare a un id o a un numero massimo di percorsi.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_recompute_dem_queues_dem_job_only_for_incoherent_routes_with_dem_data`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_limit_and_id_restrict_the_routes`
 - <a id="r8"></a>**R8** — Prima di ogni scrittura il command salva in un file JSON, uno per esecuzione, id, geometria e `properties` di ogni percorso che modifica. Un'opzione di ripristino legge quel file e rimette i valori com'erano, anche per un solo percorso.
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_backup_file_contains_previous_geometry_and_properties`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_restore_puts_back_previous_values`
+  - Verifica: [FixHikingRouteDirectionCommandTest.php](../../../tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php) › `test_restore_with_id_touches_only_that_route`
 
 ## Rischi
 
@@ -67,10 +87,8 @@ km. Resta fuori da questo lavoro.
   continua a mostrarli finché la geometria non cambia o finché qualcuno non lo corregge a mano
   (Resource Nova `EcTrack`, Tab `DEM`, visibile all'Administrator).
 - **Ordine delle operazioni.** Deploy del DEM, poi il ricalcolo in osmfeatures
-  (`php artisan osmfeatures:dem-enrichment HikingRoute`) e il sync, infine il command. Il
-  command va per ultimo perché sui percorsi che gira `updateManualData` ricostruisce
-  `manual_data` dai campi di primo livello: se il sync non li ha ancora aggiornati, vi
-  ricopierebbe i valori vecchi, invertiti.
+  (`php artisan osmfeatures:dem-enrichment HikingRoute`) e il sync, infine il command: il giro
+  ricalcola `dem_data` chiamando il DEM, che deve essere già quello corretto.
 - **Ripristino.** Prima dell'esecuzione va fatto il backup del DB (`php artisan wm:backup-run
   --only-db`), come per oc:8867. Il file di [R8](#r8) serve a rimettere a posto singoli percorsi
   senza ripristinare tutto il DB.
@@ -105,5 +123,5 @@ km. Resta fuori da questo lavoro.
 
 ## Moduli toccati
 
-- `app/Console/Commands/` (command nuovo)
-- `tests/` (test del command)
+- `app/Console/Commands/FixHikingRouteDirectionCommand.php`
+- `tests/Unit/Commands/FixHikingRouteDirectionCommandTest.php`
